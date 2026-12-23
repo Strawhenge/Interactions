@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FunctionalUtilities;
-using Strawhenge.Common;
+using Strawhenge.Common.Extensions;
 using Strawhenge.Common.Logging;
 
 namespace Strawhenge.Interactions.Furniture

@@ -1,4 +1,4 @@
-using Strawhenge.Common.Unity;
+using Strawhenge.Common.Unity.Animation;
 
 namespace Strawhenge.Interactions.Unity.Sleep
 {

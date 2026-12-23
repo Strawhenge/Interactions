@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FunctionalUtilities;
-using Strawhenge.Common;
+using Strawhenge.Common.Extensions;
 
 namespace Strawhenge.Interactions
 {

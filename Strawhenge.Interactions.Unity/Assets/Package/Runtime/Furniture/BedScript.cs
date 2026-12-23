@@ -1,4 +1,4 @@
-using Strawhenge.Common.Unity;
+using Strawhenge.Common.Unity.Logging;
 using Strawhenge.Interactions.Unity.Furniture;
 using Strawhenge.Interactions.Unity.PositionPlacement;
 using Strawhenge.Interactions.Unity.Sleep;

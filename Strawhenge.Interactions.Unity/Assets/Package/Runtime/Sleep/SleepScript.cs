@@ -1,5 +1,5 @@
-using Strawhenge.Common.Unity;
 using Strawhenge.Common.Unity.Helpers;
+using Strawhenge.Common.Unity.Logging;
 using UnityEngine;
 
 namespace Strawhenge.Interactions.Unity.Sleep

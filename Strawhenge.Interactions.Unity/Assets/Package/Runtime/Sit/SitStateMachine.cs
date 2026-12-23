@@ -1,4 +1,4 @@
-﻿using Strawhenge.Common.Unity.AnimatorBehaviours;
+﻿using Strawhenge.Common.Unity.Animation;
 using System;
 using UnityEngine;
 

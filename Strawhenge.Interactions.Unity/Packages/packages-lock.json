@@ -7,21 +7,21 @@
       "dependencies": {
         "com.strawhenge.functionalutilities": "https://github.com/Strawhenge/FunctionalUtilities.git?path=/Package#release"
       },
-      "hash": "997b4c68c5b527c424f996e10fb57deae174d21a"
+      "hash": "0369215177da01bdc6d4471109d36ad20669716b"
     },
     "com.strawhenge.functionalutilities": {
       "version": "https://github.com/Strawhenge/FunctionalUtilities.git?path=/Package#release",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "6476e3d79e71760bc3e6336b5df382884b330e74"
+      "hash": "1dc93f8e0b329c62a6c1a7b24440a3cf72cd8b95"
     },
     "com.strawhenge.inventory": {
       "version": "https://github.com/Strawhenge/Inventory.git?path=/Strawhenge.Inventory.Unity/Assets/Package#release",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "9779d9019be3fd63aff3c650e501a2faa03b9c25"
+      "hash": "714c7b239753c338015c633664f231620f7e2495"
     },
     "com.unity.collab-proxy": {
       "version": "2.5.2",

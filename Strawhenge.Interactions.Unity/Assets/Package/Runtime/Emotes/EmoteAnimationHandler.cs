@@ -1,5 +1,5 @@
-using Strawhenge.Common.Unity;
-using Strawhenge.Common.Unity.AnimatorBehaviours;
+using Strawhenge.Common.Unity.Animation;
+using Strawhenge.Common.Unity.Extensions;
 using System;
 using UnityEngine;
 using ILogger = Strawhenge.Common.Logging.ILogger;
