@@ -27,8 +27,7 @@ namespace Strawhenge.Interactions
                 SetCurrent(oneAtATime, callback);
             else
             {
-                if (_nextCallback != null)
-                    _skippedCallbacks.Enqueue(_nextCallback);
+                SkipNext();
 
                 _next = oneAtATime;
                 _nextCallback = callback;
@@ -41,6 +40,33 @@ namespace Strawhenge.Interactions
             _current?.Stop();
         }
 
+        /// <summary>
+        /// Stops the current one before returning, including when it is already stopping. Pending ones are not started.
+        /// All callbacks are invoked as usual.
+        /// </summary>
+        public void StopImmediately()
+        {
+            SkipNext();
+
+            var current = _current;
+            if (current == null)
+            {
+                InvokeSkippedCallbacks();
+                return;
+            }
+
+            try
+            {
+                current.StopImmediately();
+            }
+            finally
+            {
+                // A callback may have already started another.
+                if (_current == current)
+                    OnCurrentStopped();
+            }
+        }
+
         void SetCurrent(T oneAtATime, Action callback)
         {
             _current = oneAtATime;
@@ -49,6 +75,21 @@ namespace Strawhenge.Interactions
 
             Started?.Invoke();
             _current.Start();
+        }
+
+        void SkipNext()
+        {
+            if (_nextCallback != null)
+                _skippedCallbacks.Enqueue(_nextCallback);
+
+            _next = null;
+            _nextCallback = null;
+        }
+
+        void InvokeSkippedCallbacks()
+        {
+            foreach (var skippedCallback in _skippedCallbacks.DequeueAll())
+                skippedCallback.Invoke();
         }
 
         void OnCurrentStopped()
@@ -63,8 +104,7 @@ namespace Strawhenge.Interactions
 
             callback?.Invoke();
 
-            foreach (var skippedCallback in _skippedCallbacks.DequeueAll())
-                skippedCallback.Invoke();
+            InvokeSkippedCallbacks();
 
             if (_next != null)
             {

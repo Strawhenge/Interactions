@@ -89,6 +89,21 @@ namespace Strawhenge.Interactions.Furniture
             furniture.EndUse();
         }
 
+        /// <summary>
+        /// Ends use of the furniture before returning, including when it is already ending.
+        /// Callbacks are invoked as usual.
+        /// </summary>
+        public void EndUseImmediately()
+        {
+            if (!CurrentFurniture.HasSome(out var furniture))
+                return;
+
+            _logger.LogInformation($"Immediately ending use of furniture '{furniture.Name}'.");
+            _isEndingUse = true;
+
+            furniture.EndUseImmediately();
+        }
+
         internal void OnFurnitureEnded()
         {
             _logger.LogInformation("Furniture use ended.");

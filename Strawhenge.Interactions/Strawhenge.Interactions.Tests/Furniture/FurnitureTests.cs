@@ -11,10 +11,11 @@ public class FurnitureTests
 
     readonly FurnitureUser _otherUser;
     readonly Chair _otherChair;
+    readonly TestOutputLogger _logger;
 
     public FurnitureTests(ITestOutputHelper testOutputHelper)
     {
-        var logger = new TestOutputLogger(testOutputHelper);
+        var logger = _logger = new TestOutputLogger(testOutputHelper);
 
         _chair = new(logger);
         _userScope = new();
@@ -278,4 +279,131 @@ public class FurnitureTests
         _chair.Activate();
         callback.VerifyInvokedOnce();
     }
+
+    [Fact]
+    public void End_use_immediately_should_end_use()
+    {
+        var chair = CreateImmediateChair();
+        _user.Use(chair);
+
+        _user.EndUseImmediately();
+
+        _user.CurrentFurniture.VerifyIsNone();
+        chair.CurrentUser.VerifyIsNone();
+        chair.VerifyOnEndUseImmediatelyInvokedOnce();
+        chair.VerifyOnEndUseInvokedNever();
+    }
+
+    [Fact]
+    public void End_use_immediately_should_invoke_use_callback_and_event_once()
+    {
+        var chair = CreateImmediateChair();
+        var callback = new VerifiableCallback();
+        var eventInvocation = new VerifiableCallback();
+        _user.EndedUsingFurniture += eventInvocation;
+        _user.Use(chair, callback);
+
+        _user.EndUseImmediately();
+
+        callback.VerifyInvokedOnce();
+        eventInvocation.VerifyInvokedOnce();
+    }
+
+    [Fact]
+    public void End_use_immediately_should_end_use_when_already_ending_use()
+    {
+        var chair = CreateImmediateChair();
+        var useCallback = new VerifiableCallback();
+        var endUseCallback = new VerifiableCallback();
+        _user.Use(chair, useCallback);
+        _user.EndUse(endUseCallback);
+
+        _user.EndUseImmediately();
+
+        _user.CurrentFurniture.VerifyIsNone();
+        chair.CurrentUser.VerifyIsNone();
+        chair.VerifyOnEndUseImmediatelyInvokedOnce();
+        useCallback.VerifyInvokedOnce();
+        endUseCallback.VerifyInvokedOnce();
+    }
+
+    [Fact]
+    public void End_use_immediately_should_do_nothing_when_not_using_furniture()
+    {
+        var eventInvocation = new VerifiableCallback();
+        _user.EndedUsingFurniture += eventInvocation;
+
+        _user.EndUseImmediately();
+
+        eventInvocation.VerifyInvokedNever();
+    }
+
+    [Fact]
+    public void End_use_immediately_should_end_use_when_furniture_does_not_invoke_ended()
+    {
+        var callback = new VerifiableCallback();
+        _user.Use(_chair, callback);
+
+        _user.EndUseImmediately();
+
+        _chair.VerifyOnEndUseInvokedOnce();
+        _user.CurrentFurniture.VerifyIsNone();
+        _chair.CurrentUser.VerifyIsNone();
+        callback.VerifyInvokedOnce();
+    }
+
+    [Fact]
+    public void End_use_immediately_should_not_invoke_on_end_use_again_when_already_ending_use()
+    {
+        _user.Use(_chair);
+        _user.EndUse();
+
+        _user.EndUseImmediately();
+
+        _chair.VerifyOnEndUseInvokedOnce();
+        _user.CurrentFurniture.VerifyIsNone();
+    }
+
+    [Fact]
+    public void End_use_immediately_should_end_use_when_furniture_throws()
+    {
+        var chair = CreateImmediateChair(onEndUseImmediately: () => throw new InvalidOperationException());
+        var callback = new VerifiableCallback();
+        _user.Use(chair, callback);
+
+        _user.EndUseImmediately();
+
+        _user.CurrentFurniture.VerifyIsNone();
+        chair.CurrentUser.VerifyIsNone();
+        callback.VerifyInvokedOnce();
+    }
+
+    [Fact]
+    public void End_use_immediately_should_keep_furniture_used_from_callback()
+    {
+        var chair = CreateImmediateChair();
+        _user.Use(chair, () => _user.Use(_otherChair));
+
+        _user.EndUseImmediately();
+
+        _user.CurrentFurniture.VerifyIsSome(_otherChair);
+        _otherChair.CurrentUser.VerifyIsSome(_user);
+    }
+
+    [Fact]
+    public void Furniture_should_be_usable_again_after_end_use_immediately()
+    {
+        _user.Use(_chair);
+        _user.EndUse();
+        _user.EndUseImmediately();
+
+        _otherUser.Use(_chair);
+        _otherUser.CurrentFurniture.VerifyIsSome(_chair);
+
+        _otherUser.EndUseImmediately();
+        _chair.VerifyOnEndUseInvoked(times: 2);
+        _otherUser.CurrentFurniture.VerifyIsNone();
+    }
+
+    ImmediateChair CreateImmediateChair(Action? onEndUseImmediately = null) => new(_logger, onEndUseImmediately);
 }

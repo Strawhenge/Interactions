@@ -138,4 +138,125 @@ public partial class OneAtATimeTests
         emote.InvokeStopped();
         eventInvocation.VerifyInvokedOnce();
     }
+
+    [Fact]
+    public void Stop_immediately_should_stop_emote()
+    {
+        var emote = new ImmediateEmote();
+        var callback = new VerifiableCallback();
+        var eventInvocation = new VerifiableCallback();
+        _oneAtATimeManager.Stopped += eventInvocation;
+        _oneAtATimeManager.Start(emote, callback);
+
+        _oneAtATimeManager.StopImmediately();
+
+        _oneAtATimeManager.Current.VerifyIsNone();
+        Assert.Equal(1, emote.OnStopImmediatelyCount);
+        Assert.False(emote.HasCalledOnStopRequested);
+        callback.VerifyInvokedOnce();
+        eventInvocation.VerifyInvokedOnce();
+    }
+
+    [Fact]
+    public void Stop_immediately_should_stop_emote_when_already_stopping()
+    {
+        var emote = new ImmediateEmote();
+        var callback = new VerifiableCallback();
+        _oneAtATimeManager.Start(emote, callback);
+        _oneAtATimeManager.Stop();
+
+        _oneAtATimeManager.StopImmediately();
+
+        _oneAtATimeManager.Current.VerifyIsNone();
+        callback.VerifyInvokedOnce();
+    }
+
+    [Fact]
+    public void Stop_immediately_should_do_nothing_when_no_emote()
+    {
+        var eventInvocation = new VerifiableCallback();
+        _oneAtATimeManager.Stopped += eventInvocation;
+
+        _oneAtATimeManager.StopImmediately();
+
+        eventInvocation.VerifyInvokedNever();
+    }
+
+    [Fact]
+    public void Stop_immediately_should_not_start_pending_emotes_but_invoke_their_callbacks()
+    {
+        var skippedEmote = new Emote();
+        var nextEmote = new Emote();
+        var skippedCallback = new VerifiableCallback();
+        var nextCallback = new VerifiableCallback();
+        _oneAtATimeManager.Start(new ImmediateEmote());
+        _oneAtATimeManager.Start(skippedEmote, skippedCallback);
+        _oneAtATimeManager.Start(nextEmote, nextCallback);
+
+        _oneAtATimeManager.StopImmediately();
+
+        _oneAtATimeManager.Current.VerifyIsNone();
+        Assert.False(skippedEmote.HasCalledOnStart);
+        Assert.False(nextEmote.HasCalledOnStart);
+        skippedCallback.VerifyInvokedOnce();
+        nextCallback.VerifyInvokedOnce();
+    }
+
+    [Fact]
+    public void Stop_immediately_should_stop_emote_when_it_does_not_invoke_stopped()
+    {
+        var emote = new Emote();
+        var callback = new VerifiableCallback();
+        _oneAtATimeManager.Start(emote, callback);
+
+        _oneAtATimeManager.StopImmediately();
+
+        Assert.True(emote.HasCalledOnStopRequested);
+        _oneAtATimeManager.Current.VerifyIsNone();
+        callback.VerifyInvokedOnce();
+    }
+
+    [Fact]
+    public void Late_stopped_should_be_ignored_after_stop_immediately()
+    {
+        var emote = new Emote();
+        var callback = new VerifiableCallback();
+        _oneAtATimeManager.Start(emote, callback);
+        _oneAtATimeManager.StopImmediately();
+
+        var newEmote = new Emote();
+        _oneAtATimeManager.Start(newEmote);
+        emote.InvokeStopped();
+
+        _oneAtATimeManager.Current.VerifyIsSome(newEmote);
+        callback.VerifyInvokedOnce();
+    }
+
+    [Fact]
+    public void Stop_immediately_should_keep_emote_started_from_callback()
+    {
+        var newEmote = new Emote();
+        _oneAtATimeManager.Start(new ImmediateEmote(), () => _oneAtATimeManager.Start(newEmote));
+
+        _oneAtATimeManager.StopImmediately();
+
+        _oneAtATimeManager.Current.VerifyIsSome(newEmote);
+        Assert.False(newEmote.HasCalledOnStopRequested);
+    }
+
+    [Fact]
+    public void Stop_immediately_from_callback_should_not_start_pending_emote()
+    {
+        var emote = new Emote();
+        var nextEmote = new Emote();
+        var nextCallback = new VerifiableCallback();
+        _oneAtATimeManager.Start(emote, () => _oneAtATimeManager.StopImmediately());
+        _oneAtATimeManager.Start(nextEmote, nextCallback);
+
+        emote.InvokeStopped();
+
+        _oneAtATimeManager.Current.VerifyIsNone();
+        Assert.False(nextEmote.HasCalledOnStart);
+        nextCallback.VerifyInvokedOnce();
+    }
 }

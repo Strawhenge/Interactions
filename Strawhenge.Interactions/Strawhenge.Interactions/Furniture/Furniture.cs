@@ -8,6 +8,7 @@ namespace Strawhenge.Interactions.Furniture
     {
         readonly ILogger _logger;
         bool _isDeactivated;
+        bool _isEndUseRequested;
 
         protected Furniture(ILogger logger)
         {
@@ -39,6 +40,7 @@ namespace Strawhenge.Interactions.Furniture
         internal void SetUser(FurnitureUser user, IFurnitureUserScope userScope)
         {
             CurrentUser = user;
+            _isEndUseRequested = false;
 
             try
             {
@@ -52,6 +54,8 @@ namespace Strawhenge.Interactions.Furniture
 
         internal void EndUse()
         {
+            _isEndUseRequested = true;
+
             try
             {
                 OnEndUse();
@@ -60,6 +64,21 @@ namespace Strawhenge.Interactions.Furniture
             {
                 _logger.LogException(exception);
             }
+        }
+
+        internal void EndUseImmediately()
+        {
+            try
+            {
+                OnEndUseImmediately();
+            }
+            catch (Exception exception)
+            {
+                _logger.LogException(exception);
+            }
+
+            if (CurrentUser.HasSome())
+                Ended();
         }
 
         internal void NotifyUserInvalidated()
@@ -71,6 +90,16 @@ namespace Strawhenge.Interactions.Furniture
         protected abstract void OnUse(IFurnitureUserScope userScope);
 
         protected abstract void OnEndUse();
+
+        /// <summary>
+        /// Override if ending use takes time. It should stop anything in progress, so that <see cref="Ended"/> isn't
+        /// called later on, when someone else may be using the furniture. It can be called after <see cref="OnEndUse"/>.
+        /// </summary>
+        protected virtual void OnEndUseImmediately()
+        {
+            if (!_isEndUseRequested)
+                OnEndUse();
+        }
 
         protected void Ended()
         {
