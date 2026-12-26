@@ -15,6 +15,8 @@ namespace Strawhenge.Interactions.Unity
 
         PositionPlacementController _positionPlacementController;
         SleepController _sleepController;
+        Stage _stage;
+        bool _isEndingImmediately;
 
         public Bed(
             string name,
@@ -51,30 +53,86 @@ namespace Strawhenge.Interactions.Unity
                 return;
             }
 
-            _positionPlacementController.PlaceAt(
-                _startPosition,
-                onCompleted: () =>
-                {
-                    _sleepController.WokenUp += OnWokenUp;
-                    _sleepController.GoToSleep(_sleepType);
+            _stage = Stage.Approaching;
+            _isEndingImmediately = false;
 
-                    _positionPlacementController.PlaceAt(_sleepingPosition);
-                });
+            _positionPlacementController.PlaceAt(_startPosition, onCompleted: OnApproached);
         }
 
         protected override void OnEndUse()
         {
+            // Not sleeping yet, or already leaving, so there is no animation to wait for.
+            if (_stage != Stage.Sleeping)
+            {
+                OnEndUseImmediately();
+                return;
+            }
+
             _positionPlacementController.PlaceAt(_endPosition);
             _sleepController.WakeUp();
+        }
+
+        protected override void OnEndUseImmediately()
+        {
+            // Placement callbacks are invoked when it's ended, and are not to continue on to the next stage.
+            _isEndingImmediately = true;
+
+            if (_stage == Stage.Approaching)
+            {
+                _positionPlacementController.EndImmediately();
+            }
+            else
+            {
+                _sleepController.WokenUp -= OnWokenUp;
+                _sleepController.EndImmediately();
+
+                _positionPlacementController.PlaceImmediatelyAt(_endPosition);
+            }
+
+            Finish();
+        }
+
+        void OnApproached()
+        {
+            if (_isEndingImmediately)
+                return;
+
+            _stage = Stage.Sleeping;
+
+            // Before GoToSleep, which ends straight away if the animator is inactive.
+            _positionPlacementController.PlaceAt(_sleepingPosition);
+
+            _sleepController.WokenUp += OnWokenUp;
+            _sleepController.GoToSleep(_sleepType);
         }
 
         void OnWokenUp()
         {
             _sleepController.WokenUp -= OnWokenUp;
-            _positionPlacementController.PlaceAt(_endPosition, Ended);
 
+            _stage = Stage.Leaving;
+            _positionPlacementController.PlaceAt(_endPosition, onCompleted: OnLeft);
+        }
+
+        void OnLeft()
+        {
+            if (!_isEndingImmediately)
+                Finish();
+        }
+
+        void Finish()
+        {
             _positionPlacementController = null;
             _sleepController = null;
+
+            Ended();
+        }
+
+        enum Stage
+        {
+            Approaching,
+            Sleeping,
+            Leaving
         }
     }
 }

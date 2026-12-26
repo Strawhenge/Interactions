@@ -50,11 +50,30 @@ namespace Strawhenge.Interactions.Unity.PositionPlacement
             Began?.Invoke();
         }
 
+        /// <summary>
+        /// Places at the position before returning, rather than moving there.
+        /// </summary>
+        public void PlaceImmediatelyAt(PositionPlacementInstruction placement)
+        {
+            Cancel();
+
+            _transformLerpPosition.SetPosition(placement.Position, placement.Args.MoveSpeed);
+            _transformSlerpTurn.SetDirection(placement.Direction, placement.Args.TurnSpeed);
+
+            _transformLerpPosition.Complete();
+            _transformSlerpTurn.Complete();
+        }
+
         public void Cancel()
         {
             if (!IsInProgress) return;
             OnCompleted();
         }
+
+        /// <summary>
+        /// Stops where it is, the same as <see cref="Cancel"/>. The callback is invoked as usual.
+        /// </summary>
+        public void EndImmediately() => Cancel();
 
         internal void Update(float timePassedInSeconds)
         {

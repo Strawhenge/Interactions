@@ -11,6 +11,9 @@ namespace Strawhenge.Interactions.Unity.Sleep
         readonly StateMachineEvents<SleepStateMachine> _stateMachineEvents;
         readonly ILogger _logger;
 
+        // Set once the animation begins. Until then, any end event is from an earlier one that was ended immediately.
+        int? _enteredLayer;
+
         public SleepAnimationHandler(Animator animator, ILogger logger)
         {
             _animator = animator;
@@ -18,6 +21,7 @@ namespace Strawhenge.Interactions.Unity.Sleep
             _stateMachineEvents = animator.AddEvents<SleepStateMachine>(
                 subscribe: stateMachine =>
                 {
+                    stateMachine.OnEntered = OnEntered;
                     stateMachine.OnSleeping = OnSleeping;
                     stateMachine.OnWokenUp = OnWokenUp;
                     stateMachine.Destroyed += OnStateMachineDestroyed;
@@ -36,11 +40,12 @@ namespace Strawhenge.Interactions.Unity.Sleep
             if (!_animator.isActiveAndEnabled)
             {
                 _logger.LogWarning("Animator is not active.");
-                OnWokenUp();
+                WokenUp?.Invoke();
                 return;
             }
 
             _stateMachineEvents.PrepareIfRequired();
+            _enteredLayer = null;
 
             _animator.SetInteger(AnimatorParameters.SleepTypeId.Id, sleepType.Id);
             _animator.SetTrigger(AnimatorParameters.Sleep.Id);
@@ -53,13 +58,45 @@ namespace Strawhenge.Interactions.Unity.Sleep
             _animator.SetTrigger(AnimatorParameters.WakeUp.Id);
         }
 
+        /// <summary>
+        /// Returns to the default animation. Does not raise <see cref="WokenUp"/>.
+        /// </summary>
+        public void EndImmediately()
+        {
+            if (_animator != null && _animator.isActiveAndEnabled)
+            {
+                _animator.ResetTrigger(AnimatorParameters.Sleep.Id);
+                _animator.ResetTrigger(AnimatorParameters.WakeUp.Id);
+
+                // If the layer hasn't been entered, resetting the triggers is enough to stop it.
+                if (_enteredLayer.HasValue && !AnimatorDefaultState.TryPlay(_animator, _enteredLayer.Value))
+                {
+                    _logger.LogWarning($"'{AnimatorDefaultState.Name}' state not found. Ending with animation.");
+                    _animator.SetTrigger(AnimatorParameters.WakeUp.Id);
+                }
+            }
+
+            _enteredLayer = null;
+        }
+
+        void OnEntered(int layerIndex) => _enteredLayer = layerIndex;
+
         void OnSleeping() => Sleeping?.Invoke();
 
-        void OnWokenUp() => WokenUp?.Invoke();
+        void OnWokenUp()
+        {
+            if (!_enteredLayer.HasValue)
+                return;
+
+            _enteredLayer = null;
+            WokenUp?.Invoke();
+        }
 
         void OnStateMachineDestroyed()
         {
             _logger.LogInformation($"'{nameof(SleepStateMachine)}' destroyed.");
+
+            _enteredLayer = null;
             WokenUp?.Invoke();
         }
     }

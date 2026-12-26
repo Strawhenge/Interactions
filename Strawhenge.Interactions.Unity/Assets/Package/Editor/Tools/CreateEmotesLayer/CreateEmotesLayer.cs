@@ -33,7 +33,7 @@ namespace Strawhenge.Interactions.Unity.Editor
             var layer = animatorController.CreateLayer(layerName, avatarMask);
 
             var rootStateMachine = layer.stateMachine;
-            rootStateMachine.AddState("Default");
+            rootStateMachine.AddState(AnimatorDefaultState.Name);
 
             var emotesStateMachine = rootStateMachine.AddStateMachine("Emotes");
             emotesStateMachine.AddStateMachineBehaviour<EmotesStateMachine>();

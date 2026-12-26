@@ -116,6 +116,7 @@ Things to know:
 
 - **Interactions are asynchronous.** They finish when the animation does. Pass a callback or subscribe to events such as `EmoteBegan`/`EmoteEnded`, `Sitting`/`Standing`, `GoingToSleep`/`Sleeping`/`WakingUp`/`WokenUp`, and `BeganUsingFurniture`/`EndedUsingFurniture`.
 - **Only one emote plays at a time.** Calling `Perform` while an emote is playing ends the current one first. If several are requested in a row, only the latest plays, but every callback still runs.
+- **Ending immediately:** `EndImmediately` on the emote, sit, sleep and position placement controllers, and `EndUseImmediately` on `FurnitureUser`, finish before returning, without waiting for an animation. Use them before deactivating a character. Ending use of a chair or bed this way puts the character at its end position. The Animator layers need to keep their `Default` state.
 - **Furniture is one user at a time.** `Use` is ignored, and its callback runs immediately, if the character is already using furniture or the furniture is taken or deactivated. Check `furniture.IsAvailable` first.
 - **Custom furniture:** subclass `Strawhenge.Interactions.Furniture.Furniture`, implement `OnUse` and `OnEndUse`, and call `Ended()` when finished. If ending takes time, also override `OnEndUseImmediately` to stop straight away. Get the character's controllers from the `IFurnitureUserScope` passed to `OnUse`. To register your own services in that scope, add a `FurnitureUserScopeConfigurationScript` subclass to the character.
 

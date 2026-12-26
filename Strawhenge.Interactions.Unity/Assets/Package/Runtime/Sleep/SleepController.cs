@@ -56,7 +56,23 @@ namespace Strawhenge.Interactions.Unity.Sleep
             _animationHandler.WakeUp();
         }
 
-        void OnSleeping() => ChangeState(SleepState.Sleeping, Sleeping);
+        /// <summary>
+        /// Wakes up before returning, without the animation. Only <see cref="WokenUp"/> is raised.
+        /// </summary>
+        public void EndImmediately()
+        {
+            if (!IsSleepInProgress)
+                return;
+
+            _animationHandler.EndImmediately();
+            OnWokenUp();
+        }
+
+        void OnSleeping()
+        {
+            if (IsSleepInProgress)
+                ChangeState(SleepState.Sleeping, Sleeping);
+        }
 
         void OnWokenUp() => ChangeState(SleepState.Awake, WokenUp);
 

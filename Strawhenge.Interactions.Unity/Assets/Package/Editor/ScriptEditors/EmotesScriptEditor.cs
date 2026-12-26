@@ -39,6 +39,9 @@ namespace Strawhenge.Interactions.Unity.Editor
             if (GUILayout.Button(nameof(EmoteController.End)))
                 _emotesScript.EmoteController.End();
 
+            if (GUILayout.Button(nameof(EmoteController.EndImmediately)))
+                _emotesScript.EmoteController.EndImmediately();
+
             EditorGUILayout.EndHorizontal();
             EditorGUI.EndDisabledGroup();
         }

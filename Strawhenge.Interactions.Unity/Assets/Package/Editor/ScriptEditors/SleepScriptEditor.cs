@@ -37,6 +37,9 @@ namespace Strawhenge.Interactions.Unity.Editor
             if (GUILayout.Button(nameof(SleepController.WakeUp)))
                 _sleep.SleepController.WakeUp();
 
+            if (GUILayout.Button(nameof(SleepController.EndImmediately)))
+                _sleep.SleepController.EndImmediately();
+
             EditorGUILayout.EndHorizontal();
         }
 

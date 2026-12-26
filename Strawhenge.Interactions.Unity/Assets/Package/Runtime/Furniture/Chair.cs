@@ -15,6 +15,8 @@ namespace Strawhenge.Interactions.Unity
 
         PositionPlacementController _positionPlacementController;
         SitController _sitController;
+        Stage _stage;
+        bool _isEndingImmediately;
 
         public Chair(
             string name,
@@ -51,30 +53,86 @@ namespace Strawhenge.Interactions.Unity
                 return;
             }
 
-            _positionPlacementController.PlaceAt(
-                _startPosition,
-                onCompleted: () =>
-                {
-                    _sitController.Standing += OnStanding;
-                    _sitController.Sit(_sitType);
+            _stage = Stage.Approaching;
+            _isEndingImmediately = false;
 
-                    _positionPlacementController.PlaceAt(_sittingPosition);
-                });
+            _positionPlacementController.PlaceAt(_startPosition, onCompleted: OnApproached);
         }
 
         protected override void OnEndUse()
         {
+            // Not sitting yet, or already leaving, so there is no animation to wait for.
+            if (_stage != Stage.Sitting)
+            {
+                OnEndUseImmediately();
+                return;
+            }
+
             _positionPlacementController.PlaceAt(_endPosition);
             _sitController.Stand();
+        }
+
+        protected override void OnEndUseImmediately()
+        {
+            // Placement callbacks are invoked when it's ended, and are not to continue on to the next stage.
+            _isEndingImmediately = true;
+
+            if (_stage == Stage.Approaching)
+            {
+                _positionPlacementController.EndImmediately();
+            }
+            else
+            {
+                _sitController.Standing -= OnStanding;
+                _sitController.EndImmediately();
+
+                _positionPlacementController.PlaceImmediatelyAt(_endPosition);
+            }
+
+            Finish();
+        }
+
+        void OnApproached()
+        {
+            if (_isEndingImmediately)
+                return;
+
+            _stage = Stage.Sitting;
+
+            // Before Sit, which ends straight away if the animator is inactive.
+            _positionPlacementController.PlaceAt(_sittingPosition);
+
+            _sitController.Standing += OnStanding;
+            _sitController.Sit(_sitType);
         }
 
         void OnStanding()
         {
             _sitController.Standing -= OnStanding;
-            _positionPlacementController.PlaceAt(_endPosition, Ended);
 
+            _stage = Stage.Leaving;
+            _positionPlacementController.PlaceAt(_endPosition, onCompleted: OnLeft);
+        }
+
+        void OnLeft()
+        {
+            if (!_isEndingImmediately)
+                Finish();
+        }
+
+        void Finish()
+        {
             _positionPlacementController = null;
             _sitController = null;
+
+            Ended();
+        }
+
+        enum Stage
+        {
+            Approaching,
+            Sitting,
+            Leaving
         }
     }
 }
