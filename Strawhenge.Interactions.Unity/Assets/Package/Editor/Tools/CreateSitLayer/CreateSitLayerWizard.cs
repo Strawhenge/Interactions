@@ -1,6 +1,4 @@
 using Strawhenge.Common.Unity.Editor.Helpers;
-using Strawhenge.Interactions.Unity.Sit;
-using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -10,11 +8,13 @@ namespace Strawhenge.Interactions.Unity.Editor
     public class CreateSitLayerWizard : ScriptableWizard
     {
         const string Name = "Sit Animator Layer";
+        const string Create = "Create";
+        const string Update = "Update";
 
         [MenuItem("Strawhenge/Interactions/" + Name)]
         public static void ShowEditorWindow()
         {
-            DisplayWizard<CreateSitLayerWizard>(Name, "Create");
+            DisplayWizard<CreateSitLayerWizard>(Name, Create);
         }
 
         [SerializeField] AnimatorController _animatorController;
@@ -26,28 +26,28 @@ namespace Strawhenge.Interactions.Unity.Editor
 
         void OnWizardUpdate()
         {
+            isValid = _animatorController != null;
+
             if (_animatorController == null)
             {
-                isValid = false;
+                createButtonName = Create;
+                helpString = string.Empty;
                 return;
             }
 
             LastUsed.AnimatorController = _animatorController;
 
-            if (_animatorController.GetLayersContaining<SitStateMachine>().Any())
-            {
-                isValid = false;
-                errorString = "Sit layer already exists.";
-                return;
-            }
+            var exists = CreateSitLayer.Exists(_animatorController);
 
-            isValid = true;
-            errorString = string.Empty;
+            createButtonName = exists ? Update : Create;
+            helpString = exists
+                ? "Sit layer already exists. Update adds anything it is missing."
+                : string.Empty;
         }
 
         void OnWizardCreate()
         {
-            CreateSitLayer.Create(_animatorController);
+            CreateSitLayer.CreateOrUpdate(_animatorController);
         }
     }
 }

@@ -50,6 +50,7 @@ Each feature is split into the same pieces:
 | `XTypeScriptableObject` / `XScriptableObject` | `SitTypeScriptableObject`, `EmoteScriptableObject` | Data assets holding an animator Id etc. Field-name constants (e.g. `IdFieldName`) let editor tools set private serialized fields. |
 | `XScriptEditor` | `SitScriptEditor` | Custom inspector; adds buttons enabled only in play mode for manual testing. |
 | `Tools/CreateX/` | `CreateEmoteWizard` + `CreateEmote` | `ScriptableWizard` under `Assets/Create/Strawhenge/Interactions/...`; wizard gathers input, static class edits the `AnimatorController` and creates the asset. Ids come from `ParameterIdHelper.Generate` (Common). |
+| `Tools/LayerSetup/` | `LayerSetup<TStateMachine>` | Used by the layer wizards to create a layer or update an existing one, through the same code. Anything new a layer needs goes here, so running the wizard again adds it to layers that already exist. |
 
 `Runtime/Assembly.cs` exposes internals to the Editor assembly (`InternalsVisibleTo`).
 

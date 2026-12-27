@@ -55,9 +55,7 @@ From the **Strawhenge → Interactions** menu, run each wizard and pick your cha
 - **Sit Animator Layer**
 - **Sleep Animator Layer**
 
-Each wizard adds a layer and the parameters it needs. A wizard won't add a layer that already exists.
-
-If your layers were created before interrupt transitions were added, run **Add Interrupt Transitions** once for each Animator Controller. It adds a transition from *Any State* to the default state of each layer, used to end an interaction immediately.
+Each wizard adds a layer and the parameters it needs. If the layer already exists, the wizard updates it instead, adding anything it is missing. Run them again after updating the package, in case the layers need something new. There can be several emotes layers, so that wizard has you choose between creating a new layer and updating the existing ones.
 
 ### 3. Create interaction assets
 

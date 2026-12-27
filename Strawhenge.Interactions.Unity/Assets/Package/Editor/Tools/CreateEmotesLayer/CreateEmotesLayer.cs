@@ -1,6 +1,7 @@
 using Strawhenge.Common.Unity.Editor.Helpers;
 using Strawhenge.Interactions.Unity.Emotes;
-using UnityEditor;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEditor.Animations;
 using UnityEngine;
 
@@ -8,37 +9,29 @@ namespace Strawhenge.Interactions.Unity.Editor
 {
     static class CreateEmotesLayer
     {
+        static readonly LayerSetup<EmotesStateMachine> Setup = new(
+            stateMachineName: "Emotes",
+            AnimatorParameters.Interrupt,
+            AnimatorParameterDefinition.Trigger(AnimatorParameters.BeginEmote),
+            AnimatorParameterDefinition.Trigger(AnimatorParameters.EndEmote),
+            AnimatorParameterDefinition.Int(AnimatorParameters.EmoteId));
+
+        public static IReadOnlyList<string> GetExistingNames(AnimatorController animatorController) =>
+            Setup.FindLayers(animatorController)
+                .Select(layer => layer.name)
+                .ToArray();
+
         public static void Create(
             AnimatorController animatorController,
             string layerName,
             AvatarMask avatarMask = null)
         {
-            AddParameters(animatorController);
-            AddLayer(animatorController, layerName, avatarMask);
-
-            EditorUtility.SetDirty(animatorController);
-            AssetDatabase.SaveAssets();
+            Setup.Create(animatorController, layerName, avatarMask);
         }
 
-        static void AddParameters(AnimatorController animatorController)
+        public static void UpdateExisting(AnimatorController animatorController)
         {
-            animatorController.EnsureParametersExist(
-                (AnimatorParameters.BeginEmote, AnimatorControllerParameterType.Trigger),
-                (AnimatorParameters.EndEmote, AnimatorControllerParameterType.Trigger),
-                (AnimatorParameters.EmoteId, AnimatorControllerParameterType.Int));
-        }
-
-        static void AddLayer(AnimatorController animatorController, string layerName, AvatarMask avatarMask)
-        {
-            var layer = animatorController.CreateLayer(layerName, avatarMask);
-
-            var rootStateMachine = layer.stateMachine;
-            rootStateMachine.AddState("Default");
-
-            var emotesStateMachine = rootStateMachine.AddStateMachine("Emotes");
-            emotesStateMachine.AddStateMachineBehaviour<EmotesStateMachine>();
-
-            InterruptTransition.EnsureExists(animatorController, layer, AnimatorParameters.Interrupt);
+            Setup.Update(animatorController);
         }
     }
 }
