@@ -10,14 +10,14 @@ namespace Strawhenge.Interactions.Unity.Emotes
 
         public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
         {
-            OnEntered(layerIndex);
+            OnEntered();
 
             base.OnStateEnter(animator, stateInfo, layerIndex);
         }
 
         public override void OnStateMachineExit(Animator animator, int stateMachinePathHash) => OnEmoteEnded();
 
-        internal Action<int> OnEntered = _ => { };
+        internal Action OnEntered = () => { };
 
         internal Action OnEmoteEnded = () => { };
 

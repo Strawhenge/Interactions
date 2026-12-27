@@ -12,7 +12,7 @@ namespace Strawhenge.Interactions.Unity.Sit
         readonly ILogger _logger;
 
         // Set once the animation begins. Until then, any end event is from an earlier one that was ended immediately.
-        int? _enteredLayer;
+        bool _hasEntered;
 
         public event Action Sitting;
 
@@ -45,7 +45,7 @@ namespace Strawhenge.Interactions.Unity.Sit
             }
 
             _stateMachineEvents.PrepareIfRequired();
-            _enteredLayer = null;
+            _hasEntered = false;
 
             _animator.ResetTrigger(AnimatorParameters.Stand.Id);
             _animator.ResetTrigger(AnimatorParameters.Sit.Id);
@@ -72,25 +72,25 @@ namespace Strawhenge.Interactions.Unity.Sit
                 _animator.ResetTrigger(AnimatorParameters.Sit.Id);
                 _animator.ResetTrigger(AnimatorParameters.Stand.Id);
 
-                // If the layer hasn't been entered, resetting the triggers is enough to stop it.
-                if (_enteredLayer.HasValue && !AnimatorDefaultState.TryPlay(_animator, _enteredLayer.Value))
+                // If the animation hasn't begun, resetting the triggers is enough to stop it.
+                if (_hasEntered && !AnimatorInterrupt.TrySet(_animator, AnimatorParameters.Interrupt))
                 {
-                    _logger.LogWarning($"'{AnimatorDefaultState.Name}' state not found. Ending with animation.");
+                    _logger.LogWarning($"'{AnimatorParameters.Interrupt.Name}' parameter not found. Ending with animation.");
                     _animator.SetTrigger(AnimatorParameters.Stand.Id);
                 }
             }
 
-            _enteredLayer = null;
+            _hasEntered = false;
         }
 
-        void OnEntered(int layerIndex) => _enteredLayer = layerIndex;
+        void OnEntered() => _hasEntered = true;
 
         void OnStanding()
         {
-            if (!_enteredLayer.HasValue)
+            if (!_hasEntered)
                 return;
 
-            _enteredLayer = null;
+            _hasEntered = false;
             Standing?.Invoke();
         }
 
@@ -100,7 +100,7 @@ namespace Strawhenge.Interactions.Unity.Sit
         {
             _logger.LogInformation($"'{nameof(SitStateMachine)}' destroyed.");
 
-            _enteredLayer = null;
+            _hasEntered = false;
             Standing?.Invoke();
         }
     }

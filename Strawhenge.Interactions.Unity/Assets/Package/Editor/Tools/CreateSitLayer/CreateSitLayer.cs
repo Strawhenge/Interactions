@@ -27,10 +27,12 @@ namespace Strawhenge.Interactions.Unity.Editor
             var layer = animatorController.CreateLayer("Sit");
 
             var rootStateMachine = layer.stateMachine;
-            rootStateMachine.AddState(AnimatorDefaultState.Name);
+            rootStateMachine.AddState("Default");
 
             var sitStateMachine = rootStateMachine.AddStateMachine("Sit");
             sitStateMachine.AddStateMachineBehaviour<SitStateMachine>();
+
+            InterruptTransition.EnsureExists(animatorController, layer, AnimatorParameters.Interrupt);
         }
     }
 }

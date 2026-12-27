@@ -13,7 +13,7 @@ namespace Strawhenge.Interactions.Unity.Emotes
         readonly StateMachineEvents<EmotesStateMachine> _stateMachineEvents;
 
         // Set once the animation begins. Until then, any end event is from an earlier one that was ended immediately.
-        int? _enteredLayer;
+        bool _hasEntered;
 
         public EmoteAnimationHandler(Animator animator, ILogger logger)
         {
@@ -42,7 +42,7 @@ namespace Strawhenge.Interactions.Unity.Emotes
             }
 
             _stateMachineEvents.PrepareIfRequired();
-            _enteredLayer = null;
+            _hasEntered = false;
 
             _animator.SetInteger(AnimatorParameters.EmoteId, emoteId);
             _animator.SetTrigger(AnimatorParameters.BeginEmote);
@@ -60,25 +60,25 @@ namespace Strawhenge.Interactions.Unity.Emotes
         /// </summary>
         public void EndImmediately()
         {
-            var enteredLayer = _enteredLayer;
+            var hasEntered = _hasEntered;
             ResetAnimator();
 
-            // If the layer hasn't been entered, resetting the triggers is enough to stop it.
-            if (enteredLayer.HasValue &&
+            // If the animation hasn't begun, resetting the triggers is enough to stop it.
+            if (hasEntered &&
                 _animator != null &&
                 _animator.isActiveAndEnabled &&
-                !AnimatorDefaultState.TryPlay(_animator, enteredLayer.Value))
+                !AnimatorInterrupt.TrySet(_animator, AnimatorParameters.Interrupt))
             {
-                _logger.LogWarning($"'{AnimatorDefaultState.Name}' state not found. Ending with animation.");
+                _logger.LogWarning($"'{AnimatorParameters.Interrupt.Name}' parameter not found. Ending with animation.");
                 _animator.SetTrigger(AnimatorParameters.EndEmote);
             }
         }
 
-        void OnEntered(int layerIndex) => _enteredLayer = layerIndex;
+        void OnEntered() => _hasEntered = true;
 
         void OnEmoteEnded()
         {
-            if (_enteredLayer.HasValue)
+            if (_hasEntered)
                 OnAnimationEnded();
         }
 
@@ -90,7 +90,7 @@ namespace Strawhenge.Interactions.Unity.Emotes
 
         void ResetAnimator()
         {
-            _enteredLayer = null;
+            _hasEntered = false;
 
             if (_animator == null)
                 return;
