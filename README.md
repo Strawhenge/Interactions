@@ -55,7 +55,7 @@ From the **Strawhenge → Interactions** menu, run each wizard and pick your cha
 - **Sit Animator Layer**
 - **Sleep Animator Layer**
 
-Each wizard adds a layer and the parameters it needs. If the layer already exists, the wizard updates it instead, adding anything it is missing. Run them again after updating the package, in case the layers need something new. There can be several emotes layers, so that wizard has you choose between creating a new layer and updating the existing ones.
+Each wizard adds a layer and the parameters it needs. The wizards can also update an existing layer, adding anything it is missing. Pick it from the list, which has the layers set up for that type of interaction. Run them again after updating the package, in case the layers need something new. There can be several emotes layers, so that wizard has you choose between creating a new layer and updating an existing one.
 
 ### 3. Create interaction assets
 

@@ -9,7 +9,8 @@ using UnityEngine;
 namespace Strawhenge.Interactions.Unity.Editor
 {
     /// <summary>
-    /// Creates the Animator layers for a type of interaction, and updates existing ones with anything they are missing.
+    /// Creates an Animator layer for a type of interaction, or updates an existing one with anything it is missing.
+    /// A layer is for the interaction if it has its <typeparamref name="TStateMachine"/>.
     /// </summary>
     class LayerSetup<TStateMachine> where TStateMachine : StateMachineBehaviour
     {
@@ -31,45 +32,49 @@ namespace Strawhenge.Interactions.Unity.Editor
                 .ToArray();
         }
 
-        public IReadOnlyList<AnimatorControllerLayer> FindLayers(AnimatorController animatorController)
-        {
-            return animatorController.layers
-                .Where(layer => layer.stateMachine != null &&
-                                (HasBehaviour(layer.stateMachine) || IsMissingBehaviour(layer.stateMachine)))
+        public IReadOnlyList<string> GetLayerNames(AnimatorController animatorController) =>
+            animatorController.GetLayersContaining<TStateMachine>()
+                .Select(layer => layer.name)
                 .ToArray();
-        }
 
         public void Create(AnimatorController animatorController, string layerName, AvatarMask avatarMask = null)
         {
             EnsureParameters(animatorController);
 
-            var layer = animatorController.CreateLayer(layerName, avatarMask);
-            EnsureComplete(layer.stateMachine);
+            var root = animatorController.CreateLayer(layerName, avatarMask).stateMachine;
+            EnsureComplete(root);
+
+            root.AddStateMachine(_stateMachineName).AddStateMachineBehaviour<TStateMachine>();
 
             Save(animatorController);
         }
 
         /// <summary>
-        /// Adds anything missing from the existing layers. Nothing is removed, and emotes, sit types and sleep types are
-        /// left as they are.
+        /// Adds anything missing from the layer. Nothing is removed, and its emotes, sit types or sleep types are left
+        /// as they are.
         /// </summary>
-        public void Update(AnimatorController animatorController)
+        public void Update(AnimatorController animatorController, string layerName)
         {
-            var addedParameters = EnsureParameters(animatorController);
+            var layer = animatorController.GetLayersContaining<TStateMachine>()
+                .FirstOrDefault(x => x.name == layerName);
 
-            if (addedParameters.Any())
-                Debug.Log($"Added parameters: {string.Join(", ", addedParameters)}.", animatorController);
-
-            foreach (var layer in FindLayers(animatorController))
+            if (layer == null)
             {
-                var changes = EnsureComplete(layer.stateMachine);
-
-                Debug.Log(
-                    changes.Any()
-                        ? $"Updated layer '{layer.name}': {string.Join(", ", changes)}."
-                        : $"Layer '{layer.name}' is not missing anything.",
-                    animatorController);
+                Debug.LogError(
+                    $"Layer '{layerName}' with '{typeof(TStateMachine).Name}' not found.", animatorController);
+                return;
             }
+
+            var changes = EnsureParameters(animatorController)
+                .Select(parameter => $"added parameter '{parameter}'")
+                .Concat(EnsureComplete(layer.stateMachine))
+                .ToArray();
+
+            Debug.Log(
+                changes.Any()
+                    ? $"Updated layer '{layerName}': {string.Join(", ", changes)}."
+                    : $"Layer '{layerName}' is not missing anything.",
+                animatorController);
 
             Save(animatorController);
         }
@@ -94,30 +99,10 @@ namespace Strawhenge.Interactions.Unity.Editor
                 changes.Add("set default state");
             }
 
-            if (!HasBehaviour(root))
-            {
-                var stateMachine = FindStateMachine(root) ?? root.AddStateMachine(_stateMachineName);
-                stateMachine.AddStateMachineBehaviour<TStateMachine>();
-                changes.Add($"added '{typeof(TStateMachine).Name}'");
-            }
-
             changes.AddRange(InterruptTransition.EnsureCorrect(root, _interrupt));
 
             return changes;
         }
-
-        static bool HasBehaviour(AnimatorStateMachine root) =>
-            AnimatorControllerWalker.StateMachines(root)
-                .Any(stateMachine => stateMachine.behaviours.OfType<TStateMachine>().Any());
-
-        // Still arranged as it was created, but without the behaviour.
-        bool IsMissingBehaviour(AnimatorStateMachine root) =>
-            FindState(root, DefaultStateName) != null && FindStateMachine(root) != null;
-
-        AnimatorStateMachine FindStateMachine(AnimatorStateMachine root) =>
-            root.stateMachines
-                .Select(x => x.stateMachine)
-                .FirstOrDefault(x => x.name == _stateMachineName);
 
         static AnimatorState FindState(AnimatorStateMachine root, string name) =>
             root.states
