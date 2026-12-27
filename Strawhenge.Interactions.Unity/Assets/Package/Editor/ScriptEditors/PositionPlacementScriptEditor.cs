@@ -47,6 +47,9 @@ namespace Strawhenge.Interactions.Unity.Editor
             if (GUILayout.Button(nameof(PositionPlacementController.Cancel)))
                 _positionPlacement.PositionPlacementController.Cancel();
 
+            if (GUILayout.Button(nameof(PositionPlacementController.EndImmediately)))
+                _positionPlacement.PositionPlacementController.EndImmediately();
+
             EditorGUILayout.EndHorizontal();
             EditorGUI.EndDisabledGroup();
         }

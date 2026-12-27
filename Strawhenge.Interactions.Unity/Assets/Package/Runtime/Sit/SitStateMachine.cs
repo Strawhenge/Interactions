@@ -6,6 +6,7 @@ namespace Strawhenge.Interactions.Unity.Sit
 {
     public class SitStateMachine : StateMachineBehaviour, IHasDestroyedEvent
     {
+        public Action OnEntered = () => { };
         public Action OnSitting = () => { };
         public Action OnStanding = () => { };
 
@@ -13,6 +14,8 @@ namespace Strawhenge.Interactions.Unity.Sit
 
         public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
         {
+            OnEntered();
+
             if (IsSitting(stateInfo))
             {
                 OnSitting();

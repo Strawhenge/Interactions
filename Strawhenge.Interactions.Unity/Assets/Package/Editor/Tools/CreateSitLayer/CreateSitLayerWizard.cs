@@ -1,53 +1,23 @@
-using Strawhenge.Common.Unity.Editor.Helpers;
 using Strawhenge.Interactions.Unity.Sit;
-using System.Linq;
 using UnityEditor;
-using UnityEditor.Animations;
-using UnityEngine;
 
 namespace Strawhenge.Interactions.Unity.Editor
 {
-    public class CreateSitLayerWizard : ScriptableWizard
+    public class CreateSitLayerWizard : LayerWizard<SitStateMachine>
     {
         const string Name = "Sit Animator Layer";
 
         [MenuItem("Strawhenge/Interactions/" + Name)]
         public static void ShowEditorWindow()
         {
-            DisplayWizard<CreateSitLayerWizard>(Name, "Create");
+            DisplayWizard<CreateSitLayerWizard>(Name, CreateButton);
         }
 
-        [SerializeField] AnimatorController _animatorController;
+        internal override LayerSetup<SitStateMachine> Setup => CreateSitLayer.Setup;
 
-        void OnEnable()
-        {
-            _animatorController = LastUsed.AnimatorController;
-        }
+        protected override string NewLayerName => CreateSitLayer.LayerName;
 
-        void OnWizardUpdate()
-        {
-            if (_animatorController == null)
-            {
-                isValid = false;
-                return;
-            }
-
-            LastUsed.AnimatorController = _animatorController;
-
-            if (_animatorController.GetLayersContaining<SitStateMachine>().Any())
-            {
-                isValid = false;
-                errorString = "Sit layer already exists.";
-                return;
-            }
-
-            isValid = true;
-            errorString = string.Empty;
-        }
-
-        void OnWizardCreate()
-        {
-            CreateSitLayer.Create(_animatorController);
-        }
+        // Only one is needed, so an existing one is updated.
+        protected override bool DrawIsUpdating(bool hasExistingLayers) => hasExistingLayers;
     }
 }

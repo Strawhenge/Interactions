@@ -55,7 +55,7 @@ From the **Strawhenge → Interactions** menu, run each wizard and pick your cha
 - **Sit Animator Layer**
 - **Sleep Animator Layer**
 
-Each wizard adds a layer and the parameters it needs. A wizard won't add a layer that already exists.
+Each wizard adds a layer and the parameters it needs. The wizards can also update an existing layer, adding anything it is missing. Pick it from the list, which has the layers set up for that type of interaction. Run them again after updating the package, in case the layers need something new. There can be several emotes layers, so that wizard has you choose between creating a new layer and updating an existing one.
 
 ### 3. Create interaction assets
 
@@ -116,6 +116,7 @@ Things to know:
 
 - **Interactions are asynchronous.** They finish when the animation does. Pass a callback or subscribe to events such as `EmoteBegan`/`EmoteEnded`, `Sitting`/`Standing`, `GoingToSleep`/`Sleeping`/`WakingUp`/`WokenUp`, and `BeganUsingFurniture`/`EndedUsingFurniture`.
 - **Only one emote plays at a time.** Calling `Perform` while an emote is playing ends the current one first. If several are requested in a row, only the latest plays, but every callback still runs.
+- **Ending immediately:** `EndImmediately` on the emote, sit, sleep and position placement controllers, and `EndUseImmediately` on `FurnitureUser`, finish before returning, without waiting for an animation. Use them before deactivating a character. Ending use of a chair or bed this way puts the character at its end position.
 - **Furniture is one user at a time.** `Use` is ignored, and its callback runs immediately, if the character is already using furniture or the furniture is taken or deactivated. Check `furniture.IsAvailable` first.
 - **Custom furniture:** subclass `Strawhenge.Interactions.Furniture.Furniture`, implement `OnUse` and `OnEndUse`, and call `Ended()` when finished. If ending takes time, also override `OnEndUseImmediately` to stop straight away. Get the character's controllers from the `IFurnitureUserScope` passed to `OnUse`. To register your own services in that scope, add a `FurnitureUserScopeConfigurationScript` subclass to the character.
 

@@ -1,53 +1,23 @@
-using Strawhenge.Common.Unity.Editor.Helpers;
 using Strawhenge.Interactions.Unity.Sleep;
-using System.Linq;
 using UnityEditor;
-using UnityEditor.Animations;
-using UnityEngine;
 
 namespace Strawhenge.Interactions.Unity.Editor
 {
-    public class CreateSleepLayerWizard : ScriptableWizard
+    public class CreateSleepLayerWizard : LayerWizard<SleepStateMachine>
     {
         const string Name = "Sleep Animator Layer";
 
         [MenuItem("Strawhenge/Interactions/" + Name)]
         public static void ShowEditorWindow()
         {
-            DisplayWizard<CreateSleepLayerWizard>(Name, "Create");
+            DisplayWizard<CreateSleepLayerWizard>(Name, CreateButton);
         }
 
-        [SerializeField] AnimatorController _animatorController;
+        internal override LayerSetup<SleepStateMachine> Setup => CreateSleepLayer.Setup;
 
-        void OnEnable()
-        {
-            _animatorController = LastUsed.AnimatorController;
-        }
+        protected override string NewLayerName => CreateSleepLayer.LayerName;
 
-        void OnWizardUpdate()
-        {
-            if (_animatorController == null)
-            {
-                isValid = false;
-                return;
-            }
-
-            LastUsed.AnimatorController = _animatorController;
-
-            if (_animatorController.GetLayersContaining<SleepStateMachine>().Any())
-            {
-                isValid = false;
-                errorString = "Sleep layer already exists.";
-                return;
-            }
-
-            isValid = true;
-            errorString = string.Empty;
-        }
-
-        void OnWizardCreate()
-        {
-            CreateSleepLayer.Create(_animatorController);
-        }
+        // Only one is needed, so an existing one is updated.
+        protected override bool DrawIsUpdating(bool hasExistingLayers) => hasExistingLayers;
     }
 }

@@ -11,6 +11,9 @@ namespace Strawhenge.Interactions.Unity.Sleep
         readonly StateMachineEvents<SleepStateMachine> _stateMachineEvents;
         readonly ILogger _logger;
 
+        // Set once the animation begins. Until then, any end event is from an earlier one that was ended immediately.
+        bool _hasEntered;
+
         public SleepAnimationHandler(Animator animator, ILogger logger)
         {
             _animator = animator;
@@ -18,6 +21,7 @@ namespace Strawhenge.Interactions.Unity.Sleep
             _stateMachineEvents = animator.AddEvents<SleepStateMachine>(
                 subscribe: stateMachine =>
                 {
+                    stateMachine.OnEntered = OnEntered;
                     stateMachine.OnSleeping = OnSleeping;
                     stateMachine.OnWokenUp = OnWokenUp;
                     stateMachine.Destroyed += OnStateMachineDestroyed;
@@ -36,11 +40,12 @@ namespace Strawhenge.Interactions.Unity.Sleep
             if (!_animator.isActiveAndEnabled)
             {
                 _logger.LogWarning("Animator is not active.");
-                OnWokenUp();
+                WokenUp?.Invoke();
                 return;
             }
 
             _stateMachineEvents.PrepareIfRequired();
+            _hasEntered = false;
 
             _animator.SetInteger(AnimatorParameters.SleepTypeId.Id, sleepType.Id);
             _animator.SetTrigger(AnimatorParameters.Sleep.Id);
@@ -53,13 +58,45 @@ namespace Strawhenge.Interactions.Unity.Sleep
             _animator.SetTrigger(AnimatorParameters.WakeUp.Id);
         }
 
+        /// <summary>
+        /// Returns to the default animation. Does not raise <see cref="WokenUp"/>.
+        /// </summary>
+        public void EndImmediately()
+        {
+            if (_animator != null && _animator.isActiveAndEnabled)
+            {
+                _animator.ResetTrigger(AnimatorParameters.Sleep.Id);
+                _animator.ResetTrigger(AnimatorParameters.WakeUp.Id);
+
+                // If the animation hasn't begun, resetting the triggers is enough to stop it.
+                if (_hasEntered && !AnimatorInterrupt.TrySet(_animator, AnimatorParameters.Interrupt))
+                {
+                    _logger.LogWarning($"'{AnimatorParameters.Interrupt.Name}' parameter not found. Ending with animation.");
+                    _animator.SetTrigger(AnimatorParameters.WakeUp.Id);
+                }
+            }
+
+            _hasEntered = false;
+        }
+
+        void OnEntered() => _hasEntered = true;
+
         void OnSleeping() => Sleeping?.Invoke();
 
-        void OnWokenUp() => WokenUp?.Invoke();
+        void OnWokenUp()
+        {
+            if (!_hasEntered)
+                return;
+
+            _hasEntered = false;
+            WokenUp?.Invoke();
+        }
 
         void OnStateMachineDestroyed()
         {
             _logger.LogInformation($"'{nameof(SleepStateMachine)}' destroyed.");
+
+            _hasEntered = false;
             WokenUp?.Invoke();
         }
     }

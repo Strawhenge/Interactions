@@ -9,5 +9,7 @@ namespace Strawhenge.Interactions.Unity.Sleep
         public static AnimatorParameter SleepTypeId { get; } = new("Sleep Type Id");
 
         public static AnimatorParameter WakeUp { get; } = new("Wake Up");
+
+        public static AnimatorParameter Interrupt { get; } = new("Interrupt Sleep");
     }
 }

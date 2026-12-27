@@ -8,12 +8,16 @@ namespace Strawhenge.Interactions.Unity.Sleep
     {
         public event Action Destroyed;
 
+        internal Action OnEntered { private get; set; } = () => { };
+
         internal Action OnSleeping { private get; set; } = () => { };
 
         internal Action OnWokenUp { private get; set; } = () => { };
 
         public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
         {
+            OnEntered();
+
             if (stateInfo.IsName(AnimatorStates.Sleeping))
             {
                 OnSleeping();

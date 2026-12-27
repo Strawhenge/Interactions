@@ -50,6 +50,7 @@ Each feature is split into the same pieces:
 | `XTypeScriptableObject` / `XScriptableObject` | `SitTypeScriptableObject`, `EmoteScriptableObject` | Data assets holding an animator Id etc. Field-name constants (e.g. `IdFieldName`) let editor tools set private serialized fields. |
 | `XScriptEditor` | `SitScriptEditor` | Custom inspector; adds buttons enabled only in play mode for manual testing. |
 | `Tools/CreateX/` | `CreateEmoteWizard` + `CreateEmote` | `ScriptableWizard` under `Assets/Create/Strawhenge/Interactions/...`; wizard gathers input, static class edits the `AnimatorController` and creates the asset. Ids come from `ParameterIdHelper.Generate` (Common). |
+| `Tools/LayerSetup/` | `LayerSetup<TStateMachine>` | Used by the layer wizards to create a layer or update an existing one, through the same code. Anything new a layer needs goes here, so running the wizard again adds it to layers that already exist. |
 
 `Runtime/Assembly.cs` exposes internals to the Editor assembly (`InternalsVisibleTo`).
 
@@ -57,6 +58,7 @@ Each feature is split into the same pieces:
 
 - **OneAtATimeManager<T>** — only one `OneAtATime` runs at once. Starting a new one requests the current to stop; when it stops, only the most recent pending one starts, and skipped ones still get their callbacks invoked. Used by emotes. Subclasses implement `OnStart` / `OnStopRequested` and call `InvokeStopped()` when actually finished. `StopImmediately()` finishes before returning and starts nothing pending; override `OnStopImmediately` if stopping takes time.
 - **Furniture / FurnitureUser** — a user uses one piece of furniture at a time; furniture has one user. Furniture gets the user's services through `IFurnitureUserScope.Get<T>()` (`FurnitureUserScript` registers `EmoteController`, `SitController`, `SleepController`, `PositionPlacementController`; extend via `FurnitureUserScopeConfigurationScript`). Implementations (`Chair`, `Bed`, `EmoteFurniture`) implement `OnUse`/`OnEndUse` and must call `Ended()` when done — including on failure paths. `FurnitureUser.EndUseImmediately()` finishes before returning, even if use is already ending; override `OnEndUseImmediately` if ending takes time, and leave nothing running that could call `Ended()` later.
+- **Ending immediately** — each controller has `EndImmediately()` (`BarkController.Stop()` is already immediate): finish before returning, raise the usual ended event and callbacks once, start nothing pending, and do nothing when idle. Animation handlers set the feature's `Interrupt` trigger, which has an Any State transition to the layer's default state (`InterruptTransition` in the editor tools), and ignore end events until the next animation has been entered, as the old one's can arrive late.
 - Interactions are **asynchronous and animation-driven**: completion is signalled by Animator state machine callbacks, so most APIs take an optional `Action` callback. Always make sure callbacks fire even on early-exit/error paths.
 - Use `Maybe<T>` (FunctionalUtilities) instead of null for optional values/dependencies; log via Strawhenge.Common `ILogger` rather than `Debug.Log` in runtime code.
 

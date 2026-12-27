@@ -9,5 +9,7 @@ namespace Strawhenge.Interactions.Unity.Sit
         public static AnimatorParameter SitTypeId { get; } = new("Sit Type Id");
 
         public static AnimatorParameter Stand { get; } = new("Stand");
+
+        public static AnimatorParameter Interrupt { get; } = new("Interrupt Sit");
     }
 }

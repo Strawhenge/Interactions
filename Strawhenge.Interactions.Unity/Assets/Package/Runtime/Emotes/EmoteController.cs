@@ -47,5 +47,14 @@ namespace Strawhenge.Interactions.Unity.Emotes
         {
             _oneAtATimeManager.Stop();
         }
+
+        /// <summary>
+        /// Ends the current emote before returning, without its ending animation. Any waiting to begin are dropped.
+        /// All callbacks are invoked as usual.
+        /// </summary>
+        public void EndImmediately()
+        {
+            _oneAtATimeManager.StopImmediately();
+        }
     }
 }

@@ -37,6 +37,9 @@ namespace Strawhenge.Interactions.Unity.Editor
             if (GUILayout.Button(nameof(SitController.Stand)))
                 _sit.SitController.Stand();
 
+            if (GUILayout.Button(nameof(SitController.EndImmediately)))
+                _sit.SitController.EndImmediately();
+
             EditorGUILayout.EndHorizontal();
         }
 

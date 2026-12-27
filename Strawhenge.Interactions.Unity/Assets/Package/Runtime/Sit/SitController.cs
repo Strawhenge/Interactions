@@ -49,6 +49,17 @@ namespace Strawhenge.Interactions.Unity.Sit
             _animationHandler.Stand();
         }
 
+        /// <summary>
+        /// Stands before returning, without the animation.
+        /// </summary>
+        public void EndImmediately()
+        {
+            if (!IsSitting) return;
+
+            _animationHandler.EndImmediately();
+            OnStanding();
+        }
+
         void OnSitting()
         {
             Sitting?.Invoke();
@@ -56,6 +67,8 @@ namespace Strawhenge.Interactions.Unity.Sit
 
         void OnStanding()
         {
+            if (!IsSitting) return;
+
             IsSitting = false;
             Standing?.Invoke();
         }

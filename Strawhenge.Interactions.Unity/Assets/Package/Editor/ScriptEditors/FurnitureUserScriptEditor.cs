@@ -36,6 +36,9 @@ namespace Strawhenge.Interactions.Unity.Editor
             if (GUILayout.Button(nameof(FurnitureUser.EndUse)))
                 _furnitureUser.User.EndUse();
 
+            if (GUILayout.Button(nameof(FurnitureUser.EndUseImmediately)))
+                _furnitureUser.User.EndUseImmediately();
+
             EditorGUILayout.EndHorizontal();
 
             EditorGUI.EndDisabledGroup();

@@ -1,42 +1,53 @@
-using Strawhenge.Common.Unity.Editor.Helpers;
+using Strawhenge.Interactions.Unity.Emotes;
 using UnityEditor;
-using UnityEditor.Animations;
 using UnityEngine;
 
 namespace Strawhenge.Interactions.Unity.Editor
 {
-    public class CreateEmotesLayerWizard : ScriptableWizard
+    public class CreateEmotesLayerWizard : LayerWizard<EmotesStateMachine>
     {
         const string Name = "Emotes Animator Layer";
+
+        static readonly string[] Actions = { "Create New Layer", "Update Existing Layer" };
 
         [MenuItem("Strawhenge/Interactions/" + Name)]
         public static void ShowEditorWindow()
         {
-            DisplayWizard<CreateEmotesLayerWizard>(Name, "Create");
+            DisplayWizard<CreateEmotesLayerWizard>(Name, CreateButton);
         }
 
-        [SerializeField] AnimatorController _animatorController;
-        [SerializeField] string _layerName;
-        [SerializeField] AvatarMask _avatarMask;
+        int _selectedActionIndex;
+        string _layerName;
+        AvatarMask _avatarMask;
 
-        void OnEnable()
+        internal override LayerSetup<EmotesStateMachine> Setup => CreateEmotesLayer.Setup;
+
+        protected override string NewLayerName => _layerName;
+
+        protected override AvatarMask NewLayerAvatarMask => _avatarMask;
+
+        // There can be several emotes layers, so another can be created when some already exist.
+        protected override bool DrawIsUpdating(bool hasExistingLayers)
         {
-            _animatorController = LastUsed.AnimatorController;
+            _selectedActionIndex = EditorGUILayout.Popup(
+                label: "Action",
+                selectedIndex: _selectedActionIndex,
+                displayedOptions: Actions);
+
+            return _selectedActionIndex == 1;
         }
 
-        void OnWizardUpdate()
+        protected override void DrawNewLayerFields()
         {
-            isValid =
-                _animatorController != null &&
-                !string.IsNullOrWhiteSpace(_layerName);
+            _layerName = EditorGUILayout.TextField(
+                label: "Layer Name",
+                text: _layerName);
 
-            if (_animatorController != null)
-                LastUsed.AnimatorController = _animatorController;
-        }
-
-        void OnWizardCreate()
-        {
-            CreateEmotesLayer.Create(_animatorController, _layerName, _avatarMask);
+            _avatarMask = EditorGUILayout.ObjectField(
+                label: "Avatar Mask (optional)",
+                obj: _avatarMask,
+                objType: typeof(AvatarMask),
+                allowSceneObjects: false) as AvatarMask;
         }
     }
 }
